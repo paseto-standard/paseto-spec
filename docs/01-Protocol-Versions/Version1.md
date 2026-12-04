@@ -42,7 +42,9 @@ Given a message `m`, key `k`, and optional footer `f`
    );
    ```
 6. Encrypt the message using `AES-256-CTR`, using `Ek` as the key and
-   the rightmost 16 bytes of `n` as the nonce. We'll call this `c`:
+   the rightmost 16 bytes of `n` as the initial counter block, following
+   [AES-256-CTR Counter Encoding](Common.md#aes-256-ctr-counter-encoding).
+   We'll call this `c`:
    ```
    c = aes256ctr_encrypt(
        plaintext = m,
@@ -111,7 +113,9 @@ Given a message `m`, key `k`, and optional footer `f`
 8. Compare `t` with `t2` using a constant-time string compare function. If they
    are not identical, throw an exception.
 9. Decrypt `c` using `AES-256-CTR`, using `Ek` as the key and the rightmost 16
-   bytes of `n` as the nonce, and return this value.
+   bytes of `n` as the initial counter block, following
+   [AES-256-CTR Counter Encoding](Common.md#aes-256-ctr-counter-encoding),
+   and return this value.
    ```
    return aes256ctr_decrypt(
        cipherext = c,
