@@ -53,9 +53,17 @@ If you want public-key encryption, check out [PASERK](https://github.com/paseto-
 
 ### Token Opacity
 
-Users **MAY** strip the version and purpose metadata and infer these values from the configured key,
-provided the underlying implementation correctly implements the specification (with special focus
-on [Algorithm Lucidity](02-Implementation-Guide/03-Algorithm-Lucidity.md).
+Implementations **MAY** support opaque tokens, which omit the serialized version and purpose
+header and obtain it from the selected key's metadata instead. Opacity **MUST** be disabled by
+default and **MUST NOT** be enabled unless the developer explicitly opts in and supplies a
+keyring, even if that keyring contains only one key. Implementations **MUST** enforce
+[Algorithm Lucidity](02-Implementation-Guide/03-Algorithm-Lucidity.md).
+
+Opaque tokens **MUST** have a non-empty footer containing a key identifier that selects a key
+from the configured keyring, so that key rotation does not depend on an omitted header.
+Their serialized format is `payload.footer`, with both components encoded as in ordinary
+PASETO tokens. Opacity **MAY** be used with either `local` or `public` tokens; omitting the
+header does not encrypt a `public` token's payload or conceal metadata exposed by the footer.
 
 In this situation, the following tokens are considered equivalent:
 
@@ -71,10 +79,13 @@ In this situation, the following tokens are considered equivalent:
 }
 ```
 
-When decoding an opaque token (i.e., no header), the `v4.local.` will be provided by the key.
+In this example, footer `{"kid":"1"}` selects the key registered under `1` in the configured
+keyring. That key supplies the header `v4.local.`. The header remains part of the authenticated
+cryptographic input; only its serialization is omitted. The two representations are accepted
+as equivalent only when opacity is enabled.
 
-Opacity **MAY** be used with a key ring containing multiple keys, selected by the Key ID feature,
-but these key rings **MUST** only contain keys intended for the same version and purpose.
+See [Opaque Token Processing](02-Implementation-Guide/01-Payload-Processing.md#opaque-token-processing)
+for creation, parsing, and key-selection requirements.
 
 ### Implicit Assertions
 

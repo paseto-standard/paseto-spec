@@ -33,6 +33,13 @@ Builder or Parser). Libraries that offer Key ID support **MUST** ensure all keys
 in the Builder/Parser's keyring match the expected key and purpose of the Builder/Parser.
 This responsibility **MUST NOT** be shifted to the user.
 
+Builders and Parsers that support [opaque tokens](01-Payload-Processing.md#opaque-token-processing)
+**MUST** require explicit developer opt-in and a configured keyring, including when
+only one key is configured. Builders **MUST** include the selected key's identifier
+in the footer before signing or encrypting. Parsers **MUST** resolve that identifier
+to a trusted key before reconstructing the omitted header, and enforce their
+configured version and purpose restrictions. Opacity does not relax these restrictions.
+
 #### Why Constrain Builders and Parsers to One (Version, Purpose) Tuple?
 
 Each Builder/Parser should limit the runtime negotiation as much as possible.

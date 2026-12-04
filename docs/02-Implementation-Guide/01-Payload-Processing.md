@@ -44,6 +44,7 @@ See [Algorithm Lucidity](03-Algorithm-Lucidity.md) for more information and guid
 
 ## Optional Footer
 
+Except for the key identifier required by [opaque tokens](#opaque-token-processing),
 PASETO places no restrictions on the contents of the authenticated footer.
 The footer's contents **MAY** be JSON-encoded (as is the payload), but it
 doesn't have to be.
@@ -208,9 +209,64 @@ itself) that is used in a database or other key-value store to select
 the apppropriate cryptographic key. These search operations MUST fail
 closed if no valid key is found for the given key identifier.
 
+## Opaque Token Processing
+
+Implementations **MAY** support [token opacity](../README.md#token-opacity) 
+for any supported version and either purpose. Library developers **MUST** disable 
+opacity by default.
+
+Implementations that support opacity **MUST** enable it if and only if the developer
+explicitly opts in and a keyring is available. A keyring containing one key is sufficient;
+a standalone key without a keyring is not. An attempt to enable opacity without a
+keyring **MUST** fail. Attempting to decode a token without a header **MUST** also fail
+unless the developer has explicitly enabled this feature. Neither a missing header nor 
+the presence of a keyring alone constitutes opt-in.
+
+Every opaque token **MUST** contain a non-empty footer with a key identifier, using
+the application's configured footer format (for example, `{"kid":"1"}`). This
+requirement applies even when the keyring contains only one key. Footer encoding
+remains application-specific; JSON is not required.
+
+### Creating Opaque Tokens
+
+1. Select a key from the configured keyring and include its key identifier in the
+   footer before encrypting or signing. The identifier **MUST** unambiguously select
+   the intended key within that keyring.
+2. Create an ordinary PASETO token using that key's version and purpose, the footer, and 
+   any implicit assertion. The normal header **MUST** remain part of all cryptographic 
+   inputs specified by the selected protocol, even though it is not serialized in the payload.
+3. Omit only the leading `version.purpose.` header from the serialized result, yielding 
+   `payload.footer`. The payload and footer encodings are unchanged.
+
+### Parsing Opaque Tokens
+
+1. Reject headerless tokens unless opacity is enabled. An opaque token **MUST** have
+   exactly two non-empty components, `payload.footer`.
+2. Extract the footer and its key identifier, applying the configured footer validation
+   limits before decoding structured data. Reject missing, malformed, or ambiguous 
+   identifiers.
+3. Resolve the identifier against the configured keyring. Lookup **MUST** fail closed if 
+   it does not identify exactly one permitted key. Implementations **MUST NOT** fall back
+   to a default key, try all keys, or obtain key material from the token. The footer is
+   still unauthenticated at this point.
+4. Obtain the version and purpose from the selected key's trusted metadata and
+   enforce the Parser's configured version and purpose restrictions. Reconstruct
+   the corresponding `version.purpose.` header and prepend it to the token.
+5. Apply ordinary PASETO decryption or signature verification to the reconstructed
+   token with the selected key, the original footer bytes, and any required implicit
+   assertion. All header, footer, payload, and claims validation requirements still
+   apply. Reject authentication failures without retrying other versions, purposes,
+   or keys.
+
+An ordinary token with a header **MUST** still pass the normal header checks;
+implementations **MUST NOT** replace a supplied header with the key's header or retry
+a failed ordinary token as opaque. Opacity changes serialization only, not the
+authenticated message or the trust placed in footer contents before verification.
+
 ## Future Changes to Payload Processing
 
-The payload processing SHOULD NOT change after version 1.0.0 of the reference
+Apart from the explicitly opted-in opaque serialization described above, the
+payload processing SHOULD NOT change after version 1.0.0 of the reference
 implementation has been tagged, signed, and released; only the cryptography
 protocols will receive new versions.
 
