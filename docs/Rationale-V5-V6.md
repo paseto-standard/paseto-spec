@@ -7,8 +7,8 @@ This document aims to capture the rationale for specifying new modes
 
 The primary motivation for Version 5 and Version 6 is the threat of 
 Cryptography-Relevant Quantum Computers (CRQCs), which can break the Elliptic
-Curve Discrete Logarithm Problem, which completely breaks the security of RSA,
-ECDSA, and EdDSA.
+Curve Discrete Logarithm Problem and integer factorization, undermining ECDSA,
+EdDSA, and RSA.
 
 Therefore, we propose new PASETO versions for Post-Quantum Cryptography.
 

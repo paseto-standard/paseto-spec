@@ -1,5 +1,33 @@
 # Paseto Version 5
 
+## Token Parsing and Footer Handling
+
+These requirements apply to version 5 tokens.
+
+Ordinary tokens **MUST** contain exactly three components
+(`v5.purpose.payload`) or four components (`v5.purpose.payload.footer`),
+separated by periods. The payload component **MUST NOT** be empty. If a footer
+component is present, it **MUST NOT** be empty. Reject extra components and
+invalid Base64url encodings. The explicitly opted-in
+[opaque format](../02-Implementation-Guide/01-Payload-Processing.md#opaque-token-processing)
+uses `payload.footer` instead.
+
+For Decrypt and Verify, `f` in the cryptographic steps means the actual decoded
+footer bytes extracted from the token, or the empty byte string if absent.
+Implementations **MUST** authenticate these actual bytes even when the caller
+has not supplied an expected footer. They **MUST NOT** decode and re-encode
+structured footer contents before authentication.
+
+An API **MAY** additionally accept an expected value for the footer. If supplied,
+including an explicitly empty expected footer, it **MUST** be compared with the
+actual footer using a constant-time comparison, and a mismatch **MUST** cause
+rejection. Omitting an expected footer means no application-level equality
+constraint; it does not omit the token's footer from authentication.
+
+Before slicing a decoded `local` payload into fields, implementations **MUST**
+reject payloads shorter than 80 bytes (the nonce plus authentication tag).
+The signature-length minimum for `public` tokens is specified in Verify below.
+
 ## GetNonce
 
 Throw an exception. We don't do this in version 5.
@@ -63,9 +91,14 @@ string), and an optional implicit assertion `i` (which defaults to empty string)
 
 ## Decrypt
 
-Given a message `m`, key `k`, and optional footer `f`
-(which defaults to empty string), and an optional
+Given a message `m`, key `k`, and optional expected footer
+(which is omitted by default), and an optional
 implicit assertion `i` (which defaults to empty string):
+
+Footer extraction, expected-footer matching, token structure, and minimum
+decoded payload lengths **MUST** follow
+[Token Parsing and Footer Handling](#token-parsing-and-footer-handling).
+In the steps below, `f` is the actual footer extracted from the token.
 
 1. Before decrypting, first assert that the key being used is intended for use
    with `v5.local` tokens, and has a length of 256 bits (32 bytes).
@@ -73,9 +106,8 @@ implicit assertion `i` (which defaults to empty string):
    for more information.
 
    Implementations **MUST** bind the algorithm selection to the key, not the header.
-2. If `f` is not empty, implementations **MAY** verify that the value appended
-   to the token matches some expected string `f`, provided they do so using a
-   constant-time string compare function.
+2. Extract the actual footer `f` from the token and, if the caller supplied an
+   expected footer, require a constant-time match as specified above.
     * If `f` is allowed to be a JSON-encoded blob, implementations **SHOULD** allow
       users to provide guardrails against invalid JSON tokens.
       See [this document](../02-Implementation-Guide/01-Payload-Processing.md#optional-footer)
@@ -180,8 +212,13 @@ string):
 ## Verify
 
 Given a signed message `sm`, ML-DSA-87 public key `pk` (which is 2592 bytes 
-long), and optional footer `f` (which defaults to empty string), and an 
+long), and optional expected footer (which is omitted by default), and an
 optional implicit assertion `i` (which defaults to empty string):
+
+Footer extraction, expected-footer matching, token structure, and minimum
+decoded payload lengths **MUST** follow
+[Token Parsing and Footer Handling](#token-parsing-and-footer-handling).
+In the steps below, `f` is the actual footer extracted from the token.
 
 1. Before verifying, first assert that the key being used is intended for use
    with `v5.public` tokens, and is the public key of the intended keypair.
@@ -189,9 +226,8 @@ optional implicit assertion `i` (which defaults to empty string):
    for more information.
    
    Implementations **MUST** bind the algorithm selection to the key, not the header.
-2. If `f` is not empty, implementations **MAY** verify that the value appended
-   to the token matches some expected string `f`, provided they do so using a
-   constant-time string compare function.
+2. Extract the actual footer `f` from the token and, if the caller supplied an
+   expected footer, require a constant-time match as specified above.
 3. Verify that the message begins with `v5.public.`, otherwise throw an
    exception. This constant will be referred to as `h`.  
    **Note**: This includes the trailing period.

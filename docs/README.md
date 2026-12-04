@@ -14,9 +14,10 @@ version.purpose.payload
 version.purpose.payload.footer
 ```
 
-The `version` is a string that represents the current version of the protocol. Currently,
-two versions are specified, which each possess their own ciphersuites. Accepted values:
-`v1`, `v2`, `v3`, `v4`.
+The `version` identifies a fixed cryptographic suite. Defined values are `v1`,
+`v2`, `v3`, `v4`, `v5`, and `v6`. Versions 1 and 2 are deprecated; see
+[Protocol Versions](01-Protocol-Versions/README.md) for supported families and
+default version policy.
 
 PASETO serializes its payload as a JSON string. Future documents **MAY** specify using 
 PASETO with non-JSON encoding. When this happens, a suffix will be appended to the version tag
@@ -89,8 +90,8 @@ for creation, parsing, and key-selection requirements.
 
 ### Implicit Assertions
 
-PASETO `v3` and `v4` tokens support a feature called **implicit assertions**, which are used
-in the calculation of the MAC (`local` tokens) or digital signature (`public` tokens), but
+PASETO `v3`, `v4`, `v5`, and `v6` tokens support a feature called **implicit assertions**, which
+are used in the calculation of the MAC (`local` tokens) or digital signature (`public` tokens), but
 **NOT** stored in the token. (Thus, its implicitness.)
 
 An implicit assertion MUST be provided by the caller explicitly when validating a PASETO token

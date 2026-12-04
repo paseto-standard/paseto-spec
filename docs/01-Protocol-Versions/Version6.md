@@ -1,5 +1,33 @@
 # Paseto Version 6
 
+## Token Parsing and Footer Handling
+
+These requirements apply to version 6 tokens.
+
+Ordinary tokens **MUST** contain exactly three components
+(`v6.purpose.payload`) or four components (`v6.purpose.payload.footer`),
+separated by periods. The payload component **MUST NOT** be empty. If a footer
+component is present, it **MUST NOT** be empty. Reject extra components and
+invalid Base64url encodings. The explicitly opted-in
+[opaque format](../02-Implementation-Guide/01-Payload-Processing.md#opaque-token-processing)
+uses `payload.footer` instead.
+
+For Decrypt and Verify, `f` in the cryptographic steps means the actual decoded
+footer bytes extracted from the token, or the empty byte string if absent.
+Implementations **MUST** authenticate these actual bytes even when the caller
+has not supplied an expected footer. They **MUST NOT** decode and re-encode
+structured footer contents before authentication.
+
+An API **MAY** additionally accept an expected value for the footer. If supplied, 
+including an explicitly empty expected footer, it **MUST** be compared with the
+actual footer using a constant-time comparison, and a mismatch **MUST** cause 
+rejection. Omitting an expected footer means no application-level equality 
+constraint; it does not omit the token's footer from authentication.
+
+Before slicing a decoded `local` payload into fields, implementations **MUST**
+reject payloads shorter than 64 bytes (the nonce plus authentication tag).
+The signature-length minimum for `public` tokens is specified in Verify below.
+
 ## Encrypt
 
 Given a message `m`, key `k`, and optional footer `f` (which defaults to empty
@@ -21,18 +49,18 @@ string), and an optional implicit assertion `i` (which defaults to empty string)
    ```
    tmp = crypto_generichash(
        msg = "paseto-encryption-key" || n,
-       key = key,
+       key = k,
        length = 56
    );
    Ek = tmp[0:32]
    n2 = tmp[32:]
    Ak = crypto_generichash(
        msg = "paseto-auth-key-for-aead" || n,
-       key = key,
+       key = k,
        length = 32
    );
    ```
-5. Encrypt the message using XChaCha20, using `n2` from step 3 as the nonce and `Ek` as the key.
+5. Encrypt the message using XChaCha20, using `n2` from step 4 as the nonce and `Ek` as the key.
    ```
    c = crypto_stream_xchacha20_xor(
        message = m
@@ -60,17 +88,21 @@ string), and an optional implicit assertion `i` (which defaults to empty string)
 
 ## Decrypt
 
-Given a message `m`, key `k`, and optional footer `f`
-(which defaults to empty string), and an optional
+Given a message `m`, key `k`, and optional expected footer
+(which is omitted by default), and an optional
 implicit assertion `i` (which defaults to empty string):
+
+Footer extraction, expected-footer matching, token structure, and minimum
+decoded payload lengths **MUST** follow
+[Token Parsing and Footer Handling](#token-parsing-and-footer-handling).
+In the steps below, `f` is the actual footer extracted from the token.
 
 1. Before decrypting, first assert that the key being used is intended for use
    with `v6.local` tokens, and has a length of 256 bits (32 bytes).
    See [Algorithm Lucidity](../02-Implementation-Guide/03-Algorithm-Lucidity.md)
    for more information.
-2. If `f` is not empty, implementations **MAY** verify that the value appended
-   to the token matches some expected string `f`, provided they do so using a
-   constant-time string compare function.
+2. Extract the actual footer `f` from the token and, if the caller supplied an
+   expected footer, require a constant-time match as specified above.
 3. Verify that the message begins with `v6.local.`, otherwise throw an
    exception. This constant will be referred to as `h`.
     * **Note**: This header includes the trailing period.
@@ -91,14 +123,14 @@ implicit assertion `i` (which defaults to empty string):
    ```
    tmp = crypto_generichash(
        msg = "paseto-encryption-key" || n,
-       key = key,
+       key = k,
        length = 56
    );
    Ek = tmp[0:32]
    n2 = tmp[32:]
    Ak = crypto_generichash(
        msg = "paseto-auth-key-for-aead" || n,
-       key = key,
+       key = k,
        length = 32
    );
    ```
@@ -169,8 +201,13 @@ string):
 ## Verify
 
 Given a signed message `sm`, ML-DSA-44 public key `pk` (which is 1312 bytes
-long), and optional footer `f` (which defaults to empty string), and an
+long), and optional expected footer (which is omitted by default), and an
 optional implicit assertion `i` (which defaults to empty string):
+
+Footer extraction, expected-footer matching, token structure, and minimum
+decoded payload lengths **MUST** follow
+[Token Parsing and Footer Handling](#token-parsing-and-footer-handling).
+In the steps below, `f` is the actual footer extracted from the token.
 
 1. Before verifying, first assert that the key being used is intended for use
    with `v6.public` tokens, and is the public key of the intended keypair.
@@ -178,9 +215,8 @@ optional implicit assertion `i` (which defaults to empty string):
    for more information.
 
    Implementations **MUST** bind the algorithm selection to the key, not the header.
-2. If `f` is not empty, implementations **MAY** verify that the value appended
-   to the token matches some expected string `f`, provided they do so using a
-   constant-time string compare function.
+2. Extract the actual footer `f` from the token and, if the caller supplied an
+   expected footer, require a constant-time match as specified above.
 3. Verify that the message begins with `v6.public.`, otherwise throw an
    exception. This constant will be referred to as `h`.  
    **Note**: This includes the trailing period.

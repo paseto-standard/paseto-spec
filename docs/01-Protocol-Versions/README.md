@@ -162,3 +162,26 @@ See [the version 4 specification](Version4.md) for details. At a glance:
     * Verifying: `sodium_crypto_sign_verify_detached()`
 
 See also: [Common implementation details for all versions](Common.md).
+
+## Version 5: NIST Post-Quantum
+
+See [the version 5 specification](Version5.md) for details.
+
+* **`v5.local`**: AES-256-CTR + HMAC-SHA384 (Encrypt-then-MAC), with the same
+  key derivation and counter encoding as `v3.local`, but a `v5.local.` header.
+* **`v5.public`**: Pure ML-DSA-87 with an empty context string, using a 32-byte
+  secret seed, a 2592-byte public key, and a 4627-byte signature. The public key,
+  header, message, footer, and implicit assertion are bound together with PAE.
+
+## Version 6: Sodium Post-Quantum
+
+See [the version 6 specification](Version6.md) for details.
+
+* **`v6.local`**: XChaCha20 + BLAKE2b-MAC (Encrypt-then-MAC), with the same
+  key derivation as `v4.local`, but a `v6.local.` header.
+* **`v6.public`**: Pure ML-DSA-44 with an empty context string, using a 32-byte
+  secret seed, a 1312-byte public key, and a 2420-byte signature. The public key,
+  header, message, footer, and implicit assertion are bound together with PAE.
+
+See [the rationale](../Rationale-V5-V6.md) for parameter choices and
+[Common implementation details](Common.md) for shared requirements.
