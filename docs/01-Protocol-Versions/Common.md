@@ -18,6 +18,36 @@ When decoding a base64url-encoded segment of a PASETO token, implementations
 * If there are trailing bits (2 or 4) due to the length of the segment, all trailing 
   **MUST** be cleared, or the message is rejected.
 
+## AES-256-CTR Counter Encoding
+
+> [!NOTE]
+> This is only relevant for [v1.local](Version1.md), [v3.local](Version3.md), and
+> [v5.local](Version5.md).
+
+The 16-byte nonce for AES-256-CTR specified by the protocol **MUST** be used 
+unchanged as the initial counter block. This is `n[16:]` in version 1 and `n2`
+in versions 3 and 5.
+
+The first keystream block **MUST** be the AES-256 encryption of this initial
+counter block under `Ek`, without first incrementing the counter. For each
+subsequent block, implementations **MUST** increment the entire counter as an
+unsigned 128-bit big-endian integer, modulo 2^128. The rightmost byte is the
+least significant byte, and carries propagate toward the leftmost byte.
+Implementations **MUST NOT** reverse the nonce bytes, reset any portion of the
+initial counter, or limit carry propagation to a smaller counter field.
+Encryption and decryption **MUST** use the same counter sequence.
+
+For example, these initial counter blocks produce the following next blocks
+(all values are hexadecimal):
+
+| Initial counter block              | Next counter block                 |
+| ---------------------------------- | ---------------------------------- |
+| `000000000000000000000000000000ff` | `00000000000000000000000000000100` |
+| `000000000000000000000000ffffffff` | `00000000000000000000000100000000` |
+| `ffffffffffffffffffffffffffffffff` | `00000000000000000000000000000000` |
+
+This counter encoding applies only to AES-256-CTR.
+
 ## Authentication Padding
 
 Multi-part messages (e.g. header, content, footer) are encoded

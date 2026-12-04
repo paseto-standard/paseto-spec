@@ -39,7 +39,9 @@ string), and an optional implicit assertion `i` (which defaults to empty string)
        salt = NULL
    );
    ```
-5. Encrypt the message using `AES-256-CTR`, using `Ek` as the key and `n2` as the nonce.
+5. Encrypt the message using `AES-256-CTR`, using `Ek` as the key and `n2` as the
+   initial counter block, following
+   [AES-256-CTR Counter Encoding](Common.md#aes-256-ctr-counter-encoding).
    We'll call the encrypted output of this step `c`:
    ```
    c = aes256ctr_encrypt(
@@ -126,7 +128,9 @@ implicit assertion `i` (which defaults to empty string):
       you MUST use [Double HMAC](https://paragonie.com/blog/2015/11/preventing-timing-attacks-on-string-comparison-with-double-hmac-strategy).
     * Common utilities that were not intended for cryptographic comparisons, such as
       Java's `Array.equals()` or PHP's `==` operator, are explicitly forbidden.
-9. Decrypt `c` using `AES-256-CTR`, using `Ek` as the key and `n2` as the nonce,
+9. Decrypt `c` using `AES-256-CTR`, using `Ek` as the key and `n2` as the
+   initial counter block, following
+   [AES-256-CTR Counter Encoding](Common.md#aes-256-ctr-counter-encoding),
    then return the plaintext.
    ```
    return aes256ctr_decrypt(
