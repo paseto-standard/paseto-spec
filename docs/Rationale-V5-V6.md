@@ -26,19 +26,11 @@ it has an excellent security margin.
 
 ### v6.public
 
-For v6.public, we opt for SLH-DSA-SHA256-128s.
+For v6.public, we opt for ML-DSA-44, the parameter set with the smallest signatures available 
+in [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final) (2420 bytes).
 
-The even-numbered protocol versions have historically built on non-NIST 
-cryptography (e.g., Curve25519 and ChaCha20). Keeping with tradition (despite
-all the available post-quantum algorithms being FIPS approved NIST standards),
-we opt for SLH-DSA for version 6, which was developed by the same 
-cryptographers that built Curve25519 and BLAKE2.
-
-The primary rationale is to have a signature mode that isn't based on lattices
-for the sake of diversity. If ML-DSA is desired, v5.public should be selected.
-
-We opt for SHA256 for better performance in software and 128s for the most 
-compact signatures permitted by the standard.
+ML-DSA-44 targets NIST security category 2, while v5.public's ML-DSA-87 targets NIST security
+category 5. Version 6 signatures are bandwidth-efficient; version 5 is CNSA 2.0 compatible.
 
 ### v5.local / v6.local
 

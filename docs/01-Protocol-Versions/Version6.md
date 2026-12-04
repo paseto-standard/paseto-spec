@@ -131,9 +131,10 @@ implicit assertion `i` (which defaults to empty string):
 
 ## Sign
 
-Given a message `m`, 64-byte SLH-DSA-SHA256-128s secret key `sk`  an optional footer `f`
-(which defaults to empty string), and an optional implicit assertion `i` (which
-defaults to empty string):
+Given a message `m`, 32-byte ML-DSA-44 seed `sk` (which will be expanded into a
+full 2560-byte secret key at runtime), an optional footer `f` (which defaults to
+empty string), and an optional implicit assertion `i` (which defaults to empty
+string):
 
 1. Before signing, first assert that the key being used is intended for use
    with `v6.public` tokens, and is the secret key of the intended keypair.
@@ -145,14 +146,18 @@ defaults to empty string):
    [PAE](Common.md#authentication-padding)
    (pre-authentication encoding). We'll call this `m2`.
     * Note: `pk` is the public key corresponding to `sk`. `pk` **MUST** be
-      32 bytes long.
-4. Sign `m2` using SLH-DSA-SHA256-128s with the private key `sk`. We'll call this `sig`.  
-   The output of `sig` MUST be 7856 bytes long.
+      1312 bytes long.
+4. Sign `m2` using ML-DSA-44 with the keypair derived from seed `sk` using
+   ML-DSA.KeyGen_internal from [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final).
+   Use the pure ML-DSA.Sign algorithm with an empty context string (not HashML-DSA).
+   Both hedged and deterministic signing as specified in FIPS 204 are permitted.
+   We'll call the signature `sig`. The output of `sig` **MUST** be 2420 bytes long.
 
    ```
-   sig = slhdsa_128s_sha256_sign(
+   sig = mldsa44_sign(
        message = m2,
-       secret_key = sk
+       secret_key_seed = sk,
+       context = ""
    );
    ```
 5. If `f` is:
@@ -163,7 +168,7 @@ defaults to empty string):
 
 ## Verify
 
-Given a signed message `sm`, SLH-DSA-SHA256-128s public key `pk` (which is 32 bytes
+Given a signed message `sm`, ML-DSA-44 public key `pk` (which is 1312 bytes
 long), and optional footer `f` (which defaults to empty string), and an
 optional implicit assertion `i` (which defaults to empty string):
 
@@ -180,19 +185,22 @@ optional implicit assertion `i` (which defaults to empty string):
    exception. This constant will be referred to as `h`.  
    **Note**: This includes the trailing period.
 4. Decode the payload (`sm` sans `h`, `f`, and the optional trailing period
-   between `m` and `f`) from base64url to raw binary. Set:
-    * `s` to the rightmost 7856 bytes
+   between `m` and `f`) from base64url to raw binary. If the decoded payload is
+   shorter than 2420 bytes, throw an exception. Set:
+    * `s` to the rightmost 2420 bytes
     * `m` to the leftmost remainder of the payload, excluding `s`
 5. Pack `pk`, `h`, `m`, `f`, and `i` together (in that order) using PAE (see
-   [PAE](Common.md#authentication-padding).
+   [PAE](Common.md#authentication-padding)).
    We'll call this `m2`.
-    * `pk` **MUST** be 32 bytes long.
-6. Use SLH-DSA-SHA256-128s to verify that the signature is valid for the message:
+    * `pk` **MUST** be 1312 bytes long.
+6. Use pure ML-DSA-44 (ML-DSA.Verify from FIPS 204) with an empty context
+   string to verify that the signature is valid for the message:
    ```
-   valid = slhdsa_128s_sha256_verify(
+   valid = mldsa44_verify(
        signature = s,
        message = m2,
-       public_key = pk
+       public_key = pk,
+       context = ""
    );
    ```
 7. If the signature is valid, return `m`. Otherwise, throw an exception.
