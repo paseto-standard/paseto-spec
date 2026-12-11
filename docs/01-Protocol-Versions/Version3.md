@@ -18,11 +18,10 @@ string), and an optional implicit assertion `i` (which defaults to empty string)
 3. Generate 32 random bytes from the OS's CSPRNG to get the nonce, `n`.
 4. Split the key into an Encryption key (`Ek`) and Authentication key (`Ak`),
    using HKDF-HMAC-SHA384, with `n` appended to the info rather than the salt.
-    * The output length **MUST** be 48 for both key derivations.
-    * The derived key will be the leftmost 32 bytes of the first HKDF derivation.
-   
-   The remaining 16 bytes of the first key derivation (from which `Ek` is derived)
-   will be used as a counter nonce (`n2`):
+    * The output length **MUST** be 48 bytes for both key derivations.
+    * Use the first 32 bytes of the first HKDF output as `Ek` and its remaining
+      16 bytes as the counter nonce `n2`.
+    * Use all 48 bytes of the second HKDF output as `Ak`.
    ```
    tmp = hkdf_sha384(
        len = 48,
@@ -95,9 +94,10 @@ implicit assertion `i` (which defaults to empty string):
       **paseto-encryption-key**.
     * For authentication keys, the **info** parameter for HKDF **MUST** be set to
       **paseto-auth-key-for-aead**.
-    * The output length **MUST** be 48 for both key derivations.
-      The leftmost 32 bytes of the first key derivation will produce `Ek`, while
-      the remaining 16 bytes will be the AES nonce `n2`.
+    * The output length **MUST** be 48 bytes for both key derivations.
+    * Use the first 32 bytes of the first HKDF output as `Ek` and its remaining
+      16 bytes as the counter nonce `n2`.
+    * Use all 48 bytes of the second HKDF output as `Ak`.
 
    ```
    tmp = hkdf_sha384(
