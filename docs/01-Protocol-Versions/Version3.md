@@ -19,7 +19,8 @@ string), and an optional implicit assertion `i` (which defaults to empty string)
 4. Split the key into an Encryption key (`Ek`) and Authentication key (`Ak`),
    using HKDF-HMAC-SHA384, with `n` appended to the info rather than the salt.
     * The output length **MUST** be 48 for both key derivations.
-    * The derived key will be the leftmost 32 bytes of the first HKDF derivation.
+    * The derived key will be the leftmost 32 bytes of the first HKDF derivation for `Ek` 
+    and the full 48 bytes for `Ak`.
    
    The remaining 16 bytes of the first key derivation (from which `Ek` is derived)
    will be used as a counter nonce (`n2`):
